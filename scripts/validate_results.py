@@ -13,6 +13,8 @@ RUN_KEYS = ("graph_seed", "split_seed", "init_seed")
 COUNTS = ("tn", "fp", "fn", "tp")
 METRICS = ("accuracy", "precision", "recall", "macro_f1")
 TEST_SIZE = 48
+MODELS = ("MLP", "GCN", "GCN-no-edges", "GCN-rewired", "GraphSAGE", "GAT")
+PAIR_COLUMNS = ("delta_no_edges", "delta_rewired")
 
 
 def require(condition, message):
@@ -64,11 +66,14 @@ def count_metrics(tn, fp, fn, tp):
 
 def validate_results(path, models, atol):
     results = {}
-    for location, row in csv_rows(path, (*RUN_KEYS, "model", *COUNTS, *METRICS)):
+    for location, row in csv_rows(path, (*RUN_KEYS, "model", *COUNTS, *METRICS, "best_epoch")):
         key = (*seed_key(row), row["model"])
         require(key not in results, f"{location}: повтор ключа {key}")
         counts = tuple(int(row[column]) for column in COUNTS)
         require(min(counts) >= 0 and sum(counts) == TEST_SIZE, f"{location}: матрица {counts}")
+        tn, fp, fn, tp = counts
+        require(tn + fp == fn + tp == TEST_SIZE // 2, f"{location}: нарушен баланс классов")
+        require(1 <= int(row["best_epoch"]) <= 170, f"{location}: неверная эпоха checkpoint")
         calculated_metrics = count_metrics(*counts)
         for name, calculated in calculated_metrics.items():
             value = float(row[name])
@@ -84,7 +89,13 @@ def validate_results(path, models, atol):
 
 
 def validate_graphs(path):
-    seeds = [int(row["graph_seed"]) for _, row in csv_rows(path, ("graph_seed",))]
+    seeds = []
+    for location, row in csv_rows(path, ("graph_seed", "nodes", "edges", "connected", "class0", "class1")):
+        seeds.append(int(row["graph_seed"]))
+        require(int(row["nodes"]) == 240, f"{location}: неверное число вершин")
+        require(int(row["class0"]) == int(row["class1"]) == 120, f"{location}: нарушен баланс классов")
+        require(239 <= int(row["edges"]) <= 240 * 239 // 2, f"{location}: неверное число рёбер")
+        require(row["connected"].lower() == "true", f"{location}: граф должен быть связным")
     require(sorted(seeds) == list(GRAPH_SEEDS), f"{path}: ожидаются графы {list(GRAPH_SEEDS)}")
 
 
@@ -92,10 +103,17 @@ def validate_pairs(path, results, models, columns, atol, scale):
     original, no_edges, shuffled = models[1:4]
     expected = expected_pairs()
     pairs = {}
-    for location, row in csv_rows(path, (*RUN_KEYS, *columns)):
-        seeds = seed_key(row)
+    for location, row in csv_rows(path, (*RUN_KEYS[:2], *models, *columns)):
+        split_seed = int(row["split_seed"])
+        require(split_seed in SPLIT_INITIALIZATIONS, f"{location}: неизвестное разбиение {split_seed}")
+        init_seed = int(row.get("init_seed", SPLIT_INITIALIZATIONS[split_seed]))
+        seeds = (int(row["graph_seed"]), split_seed, init_seed)
         require(seeds in expected, f"{location}: неизвестное сочетание {seeds}")
         require(seeds not in pairs, f"{location}: повтор сочетания {seeds}")
+        for model in models:
+            score = float(results[(*seeds, model)]["macro_f1"])
+            require(math.isclose(float(row[model]), score, abs_tol=atol, rel_tol=0),
+                    f"{location}: macro-F1 {model} отличается от results.csv")
         reference = float(results[(*seeds, original)]["macro_f1"])
         differences = tuple(
             reference - float(results[(*seeds, control)]["macro_f1"])
@@ -136,11 +154,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", type=Path, nargs="?", default=Path("experiment"))
     parser.add_argument(
-        "--models", nargs=6, default=("MLP", "GCN", "GCN_no_edges", "GCN_shuffled", "GraphSAGE", "GAT"),
+        "--models", nargs=6, default=MODELS,
         metavar=("MLP", "GCN", "NO_EDGES", "SHUFFLED", "SAGE", "GAT"),
     )
     parser.add_argument(
-        "--pair-columns", nargs=2, default=("delta_no_edges", "delta_shuffled"),
+        "--pair-columns", nargs=2, default=PAIR_COLUMNS,
         metavar=("NO_EDGES_DELTA", "SHUFFLED_DELTA"),
     )
     parser.add_argument("--pair-scale", type=int, choices=(1, 100), default=1)

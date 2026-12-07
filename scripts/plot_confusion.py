@@ -4,7 +4,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
-from validate_results import COUNTS, RUN_KEYS, TEST_SIZE, csv_rows, expected_pairs, require, seed_key
+from validate_results import COUNTS, MODELS, RUN_KEYS, TEST_SIZE, csv_rows, expected_pairs, require, seed_key
 
 
 def aggregate(path, models):
@@ -40,6 +40,9 @@ def plot(matrices, output):
         squeeze=False, layout="constrained"
     )
     maximum = max(max(counts) for counts in matrices.values())
+    labels = {"GCN": "GCN с исходными рёбрами",
+              "GCN-no-edges": "GCN без межузловых рёбер",
+              "GCN-rewired": "GCN с перемешанными рёбрами"}
     for axis, (model, (tn, fp, fn, tp)) in zip(axes.flat, matrices.items()):
         matrix = ((tn, fp), (fn, tp))
         axis.imshow(matrix, cmap="Blues", vmin=0, vmax=maximum)
@@ -47,7 +50,7 @@ def plot(matrices, output):
             for column, count in enumerate(values):
                 color = "white" if count > 0.6 * maximum else "black"
                 axis.text(column, row, str(count), ha="center", va="center", color=color, fontsize=15)
-        axis.set_title(model)
+        axis.set_title(labels.get(model, model))
         axis.set_xticks((0, 1))
         axis.set_yticks((0, 1))
     for axis in axes.flat[len(matrices):]:
@@ -64,7 +67,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--models", nargs="+", default=("GraphSAGE", "GCN", "GCN_no_edges", "GCN_shuffled"))
+    parser.add_argument("--models", nargs="+", default=(MODELS[4], *MODELS[1:4]))
     args = parser.parse_args()
     try:
         require(len(set(args.models)) == len(args.models), "Имена конфигураций должны различаться")
