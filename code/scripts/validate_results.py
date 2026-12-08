@@ -152,7 +152,7 @@ def print_summary(results, models, pairs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", type=Path, nargs="?", default=Path("experiment"))
+    parser.add_argument("experiment", type=Path, nargs="?", default=Path(__file__).resolve().parents[1] / "outputs")
     parser.add_argument(
         "--models", nargs=6, default=MODELS,
         metavar=("MLP", "GCN", "NO_EDGES", "SHUFFLED", "SAGE", "GAT"),

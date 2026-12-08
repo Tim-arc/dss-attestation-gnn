@@ -11,7 +11,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 torch.set_num_threads(1)
-DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'experiment'
+DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'outputs'
 def generate(seed):
  r=np.random.default_rng(seed); n=240;centers=np.repeat(np.arange(8),30)
  G=nx.stochastic_block_model([30]*8,[[.20 if a==b else .006 for b in range(8)] for a in range(8)],seed=seed)

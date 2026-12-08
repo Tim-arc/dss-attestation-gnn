@@ -13,7 +13,7 @@ from colloquium_gnn import GCN, generate, graph_controls, prepare_split, run
 
 class ProtocolTest(unittest.TestCase):
     def test_graphs_and_splits(self):
-        path = Path(__file__).resolve().parents[1] / "experiment" / "graphs.csv"
+        path = Path(__file__).resolve().parents[1] / "outputs" / "graphs.csv"
         with path.open(newline="") as stream:
             graphs = list(csv.DictReader(stream))
 

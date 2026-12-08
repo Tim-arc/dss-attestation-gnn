@@ -2,7 +2,14 @@
 
 Мини-проект по дисциплине «Поддержка принятия решений в системах мониторинга». Т. Ф. Косыхин, ИУ6-13М, МГТУ им. Н. Э. Баумана, 2026.
 
-[Отчёт для сдачи (PDF)](report/report.pdf) · [LaTeX](report/main.tex) · [Исходный Word](report/ППРвСМ_Коллоквиум_Отчёт_Косыхин.docx)
+## Материалы для проверки
+
+| Материал | Файл |
+| --- | --- |
+| Отчёт | [PDF](latex-report/report.pdf) · [LaTeX](latex-report/main.tex) |
+| Презентация к защите | [PPTX](latex-report/ППРвСМ_Коллоквиум_Презентация_Косыхин.pptx) |
+| Исходный отчёт | [Word](latex-report/ППРвСМ_Коллоквиум_Отчёт_Косыхин.docx) |
+| Эксперимент | [Код](code/colloquium_gnn.py) · [Метрики по запускам](code/outputs/results.csv) · [Парные сравнения](code/outputs/paired.csv) · [Матрицы ошибок](code/outputs/confusion_matrix.png) |
 
 ## Постановка задачи
 
@@ -14,7 +21,7 @@
 
 ## Результаты эксперимента
 
-Значения посчитаны по [исходным CSV](experiment/results.csv). Метрики приведены в процентах. Для macro-F1 указаны среднее и выборочное SD по 15 запускам. Precision и recall относятся к классу 1.
+Значения посчитаны по [исходным CSV](code/outputs/results.csv). Метрики приведены в процентах. Для macro-F1 указаны среднее и выборочное SD по 15 запускам. Precision и recall относятся к классу 1.
 
 | Конфигурация | Accuracy | Macro-F1 ± SD | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: |
@@ -29,7 +36,7 @@ GraphSAGE показала наибольшую среднюю macro-F1 в эт�
 
 Матрица GraphSAGE содержит 311 TN, 49 FP, 48 FN и 312 TP. На каждую модель приходится 720 тестовых предсказаний с повторным участием одних и тех же заявок. FN соответствует пропуску заявки, требующей вмешательства, FP — направлению заявки в норме на дополнительную проверку.
 
-[Граф заявок](experiment/graph.png) · [Метрики](experiment/metrics.png) · [Парные сравнения](experiment/paired.png) · [Матрицы ошибок](experiment/confusion_matrix.png)
+[Граф заявок](code/outputs/graph.png) · [Метрики](code/outputs/metrics.png) · [Парные сравнения](code/outputs/paired.png) · [Матрицы ошибок](code/outputs/confusion_matrix.png)
 
 Метки синтетические и зависят от признаков соседей по формуле генератора. Повторные разбиения графа зависимы. В транздуктивной постановке модели видят признаки и связи всех узлов, а тестовые метки используются при итоговой оценке. Результаты характеризуют исходную симуляцию. Статистическая значимость и эффективность на производственных данных требуют отдельных исследований.
 
@@ -38,39 +45,40 @@ GraphSAGE показала наибольшую среднюю macro-F1 в эт�
 Проверено в чистом venv с CPython 3.12.13 на macOS arm64, на CPU. Версии PyTorch 2.10.0, NetworkX 3.6.1 и scikit-learn 1.8.0 совпадают с указанными в Word. NumPy 2.5.5, pandas 3.1.2 и Matplotlib 3.11.2 зафиксированы по фактической установке окружения повторного запуска.
 
 ~~~bash
+cd code
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip check
 
-python scripts/validate_results.py experiment
+python scripts/validate_results.py outputs
 python -m unittest discover -s tests -v
-python scripts/plot_confusion.py experiment/results.csv experiment/confusion_matrix.png
+python scripts/plot_confusion.py outputs/results.csv outputs/confusion_matrix.png
 
 mkdir -p reruns/python312-arm64
 set -o pipefail
 python -u colloquium_gnn.py --output reruns/python312-arm64 | tee reruns/python312-arm64/run.log
 python scripts/validate_results.py reruns/python312-arm64
 for name in graphs.csv results.csv paired.csv; do
-  cmp "experiment/$name" "reruns/python312-arm64/$name" || exit 1
+  cmp "outputs/$name" "reruns/python312-arm64/$name" || exit 1
 done
 ~~~
 
-В проверенном полном повторе все три CSV совпали с архивными побайтово, включая метрики, матрицы ошибок, выбранные эпохи и 15 парных сравнений. Скрипт сохраняет прежний каталог **experiment/** по умолчанию. При сравнении с исходным экспериментом передавайте **--output** с отдельным каталогом. Исходные CSV, PNG и журнал из архива сохранены побайтово.
+В проверенном полном повторе все три CSV совпали с архивными побайтово, включая метрики, матрицы ошибок, выбранные эпохи и 15 парных сравнений. По умолчанию скрипт сохраняет результаты в code/outputs/. При сравнении с исходным экспериментом передавайте **--output** с отдельным каталогом. Исходные CSV, PNG и журнал из архива сохранены побайтово.
 
 ## Сборка отчёта
 
-Требуются XeLaTeX с русским Babel, системный Times New Roman и математический шрифт TeX Gyre Termes Math. Файлы шрифтов в репозиторий не входят. Два количественных графика перевёрстаны в векторный PDF по архивным CSV, с Times New Roman 14 пт. Для их повторного построения из корня репозитория выполните `python scripts/plot_report.py experiment report/figures`. Содержимое списка источников оформлено в LaTeX. В [BibTeX-файле](report/references.bib) также доступны метаданные публикаций и учебных материалов.
+Требуются XeLaTeX с русским Babel, системный Times New Roman и математический шрифт TeX Gyre Termes Math. Файлы шрифтов в репозиторий не входят. Два количественных графика перевёрстаны в векторный PDF по архивным CSV, с Times New Roman 14 пт. Для их повторного построения из корня репозитория выполните `python code/scripts/plot_report.py code/outputs latex-report/figures`. Содержимое списка источников оформлено в LaTeX. В [BibTeX-файле](latex-report/references.bib) также доступны метаданные публикаций и учебных материалов.
 
 ~~~bash
-cd report
+cd latex-report
 latexmk -xelatex -interaction=nonstopmode -halt-on-error -jobname=report main.tex
 ~~~
 
 Вариант, проверенный при сборке комплектного PDF, использует Tectonic 0.17.0 на XeTeX. При первой сборке он загружает стандартный TeX-набор.
 
 ~~~bash
-cd report
+cd latex-report
 tectonic main.tex
 mv main.pdf report.pdf
 ~~~
@@ -81,10 +89,10 @@ mv main.pdf report.pdf
 
 | Путь | Назначение |
 | --- | --- |
-| [colloquium_gnn.py](colloquium_gnn.py) | Генерация графов, 90 обучений и сохранение результатов |
-| [experiment/](experiment/) | Исходные CSV, графики, журнал и новая матрица ошибок |
-| [scripts/](scripts/) | Валидация CSV, матрицы ошибок и векторные графики |
-| [tests/](tests/) | Проверки разбиений, стандартизации, графовых контролей и тестовых меток |
-| [report/](report/) | Исходный Word, LaTeX, библиография и PDF |
+| [code/colloquium_gnn.py](code/colloquium_gnn.py) | Генерация графов, 90 обучений и сохранение результатов |
+| [code/outputs/](code/outputs/) | Исходные CSV, графики, журнал и новая матрица ошибок |
+| [code/scripts/](code/scripts/) | Валидация CSV, матрицы ошибок и векторные графики |
+| [code/tests/](code/tests/) | Проверки разбиений, стандартизации, графовых контролей и тестовых меток |
+| [latex-report/](latex-report/) | Исходный Word, LaTeX, библиография, PDF и презентация |
 
-Вводная лекция (слайд 5) указывает LaTeX и Git для лабораторных отчётов. Лекция о GNN (страница 35 PDF) описывает парное сравнение одной модели с рёбрами и без них. В публичном README курса указан шаблон LaTeX. Адрес студенческого репозитория и способ передачи коллоквиума через ветку, fork или PR требуют подтверждения. [Репозиторий курса](https://github.com/AI-is-out-there/2026-DSS)
+Вводная лекция (слайд 5) указывает LaTeX и Git для лабораторных отчётов. Лекция о GNN (страница 35 PDF) описывает парное сравнение одной модели с рёбрами и без них. В публичном README курса указан шаблон LaTeX. [Репозиторий курса](https://github.com/AI-is-out-there/2026-DSS)
